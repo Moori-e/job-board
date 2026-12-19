@@ -458,16 +458,33 @@ $('testNotificationBtn').onclick = async () => {
   } catch (err) { toast(err.message || 'تعذر إرسال الإشعار التجريبي.'); }
 };
 
+function parsePastedJson(text) {
+  try { return JSON.parse(text); }
+  catch (_) {
+    // Copying long JSON from chat can insert line breaks inside strings.
+    return JSON.parse(String(text).replace(/[\r\n]+/g, ' '));
+  }
+}
+function importPayload(payload) {
+  const result = C.mergeImport(state, payload);
+  state = result.state; save(); render();
+  toast(`تم الاستيراد: أُضيفت ${result.jobsAdded} وظيفة وحُدّثت ${result.jobsUpdated}، وأُضيف ${result.emailsAdded} إيميل وحُدّث ${result.emailsUpdated}.`);
+}
 $('importBtn').onclick = () => {
   try {
-    const payload = JSON.parse($('importText').value);
-    const result = C.mergeImport(state, payload);
-    state = result.state; save(); render();
-    toast(`تم الاستيراد: أُضيفت ${result.jobsAdded} وظيفة وحُدّثت ${result.jobsUpdated}، وأُضيف ${result.emailsAdded} إيميل وحُدّث ${result.emailsUpdated}.`);
+    const payload = parsePastedJson($('importText').value);
+    importPayload(payload);
     $('importText').value = '';
   } catch (err) {
     toast('خطأ في الاستيراد: ' + (err.message || 'JSON غير صالح.'));
   }
+};
+$('importFile').onchange = async (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try { importPayload(parsePastedJson(await file.text())); }
+  catch (err) { toast('خطأ في الاستيراد: ' + (err.message || 'JSON غير صالح.')); }
+  event.target.value = '';
 };
 $('backupBtn').onclick = async () => {
   const text = JSON.stringify(C.makeBackup(state), null, 2);
@@ -484,7 +501,7 @@ $('backupBtn').onclick = async () => {
 };
 $('restoreBtn').onclick = () => {
   try {
-    const payload = JSON.parse($('restoreText').value);
+    const payload = parsePastedJson($('restoreText').value);
     if (!confirm('الاسترجاع يستبدل بيانات اللوحة الحالية بالنسخة الملصقة. متابعة؟')) return;
     state = C.restoreBackup(payload, state);
     save(); render(); toast('استُرجعت النسخة الاحتياطية.');

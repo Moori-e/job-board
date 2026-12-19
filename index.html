@@ -128,6 +128,8 @@
         <p class="muted">الصق JSON فيه وظائف و/أو إيميلات. الدمج بالمعرف الثابت ولا يحذف قراراتك أو ملاحظاتك أو سجلاتك اليدوية.</p>
         <textarea id="importText" rows="8" dir="ltr" placeholder='{"jobs":[...],"emails":[...]}'></textarea>
         <button id="importBtn" class="btn primary" type="button">استيراد التحديثات</button>
+        <label class="btn outline" for="importFile">اختيار ملف JSON للاستيراد</label>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
         <details>
           <summary>صيغة JSON ومثال كامل</summary>
           <pre dir="ltr" id="jsonExample"></pre>
