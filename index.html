@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>لوحة متابعة الوظائف</title>
+  <meta name="description" content="لوحة عربية خاصة لمتابعة التقديم على الوظائف على جهازك.">
+  <meta name="theme-color" content="#1769c2">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+  <!-- iOS Home Screen / standalone -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="متابعة الوظائف">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>لوحة متابعة الوظائف</h1>
+      <p class="subtitle">بياناتك محفوظة على هذا الجهاز فقط</p>
+    </div>
+    <div class="top-actions">
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">◐</button>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-label="الإعدادات" title="الإعدادات">⚙</button>
+    </div>
+  </header>
+
+  <main id="app" class="app">
+    <div id="reminderBanner" class="banner" hidden></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <section id="view-home" class="view" aria-label="الرئيسية">
+      <div id="onboarding" class="card onboarding" hidden>
+        <h2>ابدأ من هنا</h2>
+        <p>اللوحة فارغة الآن ولا تحتوي أي وظائف حقيقية. أضف وظيفة يدويًا من قسم «الوظائف»، أو استورد تحديثات JSON من الإعدادات. كل قراراتك وملاحظاتك تُحفظ على هذا الآيفون فقط.</p>
+        <p class="muted">للاستخدام كتطبيق خارجي: افتح الرابط في Safari ثم مشاركة ← «إضافة إلى الشاشة الرئيسية».</p>
+      </div>
+
+      <div class="counts">
+        <article class="count-card"><strong id="countDiscovered">0</strong><span>وظائف مكتشفة</span></article>
+        <article class="count-card"><strong id="countAwaiting">0</strong><span>بانتظار اعتمادي</span></article>
+        <article class="count-card"><strong id="countApplied">0</strong><span>تم التقديم</span></article>
+        <article class="count-card"><strong id="countInterviews">0</strong><span>مقابلات</span></article>
+      </div>
+
+      <button id="followUpAlert" class="alert-card" type="button" hidden></button>
+      <div id="followUpList"></div>
+
+      <h2 class="section-title">آخر التحديثات</h2>
+      <div id="latestUpdates" class="stack"></div>
+
+      <div class="card">
+        <label for="generalNotes"><strong>ملاحظات عامة</strong></label>
+        <textarea id="generalNotes" rows="4" placeholder="اكتب أي ملاحظة عامة…"></textarea>
+        <button id="saveGeneralNotes" class="btn primary" type="button">حفظ الملاحظات</button>
+      </div>
+    </section>
+
+    <section id="view-jobs" class="view" hidden aria-label="الوظائف">
+      <div class="row between"><h2 class="section-title">الوظائف</h2><button id="addJobBtn" class="btn primary" type="button">+ إضافة وظيفة</button></div>
+      <div class="filters card">
+        <input id="jobSearch" type="search" placeholder="بحث بالشركة أو المسمى أو المدينة">
+        <div class="row">
+          <select id="cityFilter" aria-label="فلترة حسب المدينة"></select>
+          <select id="statusFilter" aria-label="فلترة حسب الحالة"></select>
+        </div>
+      </div>
+      <div id="jobsList" class="stack"></div>
+    </section>
+
+    <section id="view-approvals" class="view" hidden aria-label="الموافقات">
+      <h2 class="section-title">الموافقات</h2>
+      <p class="notice">الاعتماد هنا يسجّل قرارك فقط. التقديم الفعلي يتم بعد مشاركة قراراتك مع من ينفّذ التقديم.</p>
+      <div class="row">
+        <button id="approveAllBtn" class="btn primary grow" type="button">اعتماد الكل</button>
+        <button id="rejectAllBtn" class="btn outline grow" type="button">رفض الكل</button>
+      </div>
+      <button id="shareDecisionsBtn" class="btn outline full" type="button">مشاركة قراراتي</button>
+      <h3>بانتظار الاعتماد</h3>
+      <div id="pendingList" class="stack"></div>
+      <h3>قرارات سابقة</h3>
+      <div id="decidedList" class="stack"></div>
+    </section>
+
+    <section id="view-stats" class="view" hidden aria-label="الإحصائيات">
+      <h2 class="section-title">الإحصائيات حسب موقع التقديم</h2>
+      <div id="sourceStats" class="stack"></div>
+      <h3>التوزيع حسب المدينة</h3>
+      <div id="cityStats" class="card stack"></div>
+      <h3>التوزيع حسب الحالة</h3>
+      <div id="statusStats" class="card stack"></div>
+      <div id="rates" class="card"></div>
+    </section>
+
+    <section id="view-emails" class="view" hidden aria-label="الإيميلات">
+      <div class="row between"><h2 class="section-title">الإيميلات</h2><button id="addEmailBtn" class="btn primary" type="button">+ إضافة سجل</button></div>
+      <p class="muted">سجل يدوي/مستورد فقط؛ التطبيق لا يتصل بصندوق بريدك ولا يطلب كلمة مروره.</p>
+      <div id="emailsList" class="stack"></div>
+    </section>
+
+    <section id="view-settings" class="view" hidden aria-label="الإعدادات">
+      <div class="row between"><h2 class="section-title">الإعدادات</h2><button id="backBtn" class="btn outline" type="button">رجوع</button></div>
+
+      <div class="card stack">
+        <h3>المظهر</h3>
+        <label>الوضع
+          <select id="themeSelect">
+            <option value="system">حسب نظام الجهاز</option>
+            <option value="light">نهاري</option>
+            <option value="dark">ليلي</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="card stack">
+        <h3>تذكير الاعتماد</h3>
+        <label class="check"><input id="reminderEnabled" type="checkbox"> تفعيل التذكير</label>
+        <label>الوقت <input id="reminderTime" type="time" value="18:00"></label>
+        <button id="testNotificationBtn" class="btn outline" type="button">إرسال إشعار تجريبي الآن</button>
+        <p class="muted">حدّ صريح: تطبيق ويب على iOS لا يضمن إشعارًا يوميًا مجدولًا دون خادم دفع (Push Server). هنا نتحقق عند فتح التطبيق ونعرض تنبيهًا داخليًا، وزر التجربة يتحقق من إذن الإشعارات. لا نعدك بدفع يومي مضمون.</p>
+      </div>
+
+      <div class="card stack">
+        <h3>استيراد تحديثات JSON</h3>
+        <p class="muted">الصق JSON فيه وظائف و/أو إيميلات. الدمج بالمعرف الثابت ولا يحذف قراراتك أو ملاحظاتك أو سجلاتك اليدوية.</p>
+        <textarea id="importText" rows="8" dir="ltr" placeholder='{"jobs":[...],"emails":[...]}'></textarea>
+        <button id="importBtn" class="btn primary" type="button">استيراد التحديثات</button>
+        <details>
+          <summary>صيغة JSON ومثال كامل</summary>
+          <pre dir="ltr" id="jsonExample"></pre>
+        </details>
+      </div>
+
+      <div class="card stack">
+        <h3>النسخ الاحتياطي</h3>
+        <button id="backupBtn" class="btn primary" type="button">مشاركة / تنزيل نسخة احتياطية</button>
+        <textarea id="restoreText" rows="6" dir="ltr" placeholder="الصق نسخة احتياطية JSON للاسترجاع"></textarea>
+        <button id="restoreBtn" class="btn outline" type="button">استرجاع النسخة</button>
+        <p class="muted">مسح بيانات مواقع Safari قد يحذف بيانات اللوحة؛ احتفظ بنسخة احتياطية خارج الجوال.</p>
+      </div>
+
+      <div class="card stack">
+        <h3>حول اللوحة</h3>
+        <p>تعمل دون إنترنت بعد أول تحميل ناجح من رابط HTTPS، عدا فتح روابط الإعلانات والإيميلات الخارجية. لا حسابات ولا إعلانات ولا تتبّع ولا اتصال بالبريد.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+    <button type="button" data-view="home" class="active"><span>⌂</span>الرئيسية</button>
+    <button type="button" data-view="jobs"><span>▣</span>الوظائف</button>
+    <button type="button" data-view="approvals"><span>✓</span>الموافقات <b id="pendingBadge" class="badge" hidden></b></button>
+    <button type="button" data-view="stats"><span>▥</span>الإحصائيات</button>
+    <button type="button" data-view="emails"><span>✉</span>الإيميلات</button>
+  </nav>
+
+  <dialog id="jobDialog">
+    <form method="dialog" id="jobForm" class="stack">
+      <h2 id="jobFormTitle">وظيفة</h2>
+      <input type="hidden" id="jobId">
+      <label>الشركة *<input id="jobCompany" required></label>
+      <label>المسمى *<input id="jobTitle" required></label>
+      <label>المدينة<input id="jobCity"></label>
+      <label>رابط الإعلان<input id="jobUrl" type="url" dir="ltr" placeholder="https://"></label>
+      <label>المصدر<input id="jobSource" placeholder="LinkedIn / فرصنا / إيميل…"></label>
+      <div class="row">
+        <label class="grow">تاريخ الإعلان<input id="jobPostedDate" type="date"></label>
+        <label class="grow">تاريخ التقديم<input id="jobAppliedDate" type="date"></label>
+      </div>
+      <div class="row">
+        <label class="grow">الراتب المعلن<input id="jobAdvertisedSalary"></label>
+        <label class="grow">الراتب المتوقع<input id="jobExpectedSalary"></label>
+      </div>
+      <label>الحالة<select id="jobStatus"></select></label>
+      <label>المتطلبات<textarea id="jobRequirements" rows="3"></textarea></label>
+      <label>ملاحظتي<textarea id="jobNote" rows="3"></textarea></label>
+      <div class="row">
+        <button class="btn primary grow" id="saveJobBtn" value="save">حفظ</button>
+        <button class="btn outline grow" value="cancel" formnovalidate>إلغاء</button>
+      </div>
+      <button class="btn danger-outline" id="deleteJobBtn" type="button" hidden>حذف الوظيفة</button>
+    </form>
+  </dialog>
+
+  <dialog id="detailDialog"><div id="detailContent" class="stack"></div></dialog>
+
+  <dialog id="emailDialog">
+    <form method="dialog" id="emailForm" class="stack">
+      <h2 id="emailFormTitle">سجل إيميل</h2>
+      <input type="hidden" id="emailId">
+      <label>الشركة<input id="emailCompany"></label>
+      <label>الموضوع<input id="emailSubject"></label>
+      <label>التاريخ<input id="emailDate" type="date"></label>
+      <label>النوع
+        <select id="emailType">
+          <option>تقديم</option><option>تأكيد تقديم</option><option>رد</option>
+          <option>دعوة مقابلة</option><option>اعتذار</option><option>متابعة</option>
+        </select>
+      </label>
+      <label>الحالة
+        <select id="emailStatus">
+          <option>بانتظار رد</option><option>تم الرد</option><option>مقابلة</option><option>اعتذار</option>
+        </select>
+      </label>
+      <label>رابط الإيميل المباشر<input id="emailUrl" type="url" dir="ltr" placeholder="https://"></label>
+      <label>ملاحظة<textarea id="emailNote" rows="3"></textarea></label>
+      <div class="row">
+        <button class="btn primary grow" id="saveEmailBtn" value="save">حفظ</button>
+        <button class="btn outline grow" value="cancel" formnovalidate>إلغاء</button>
+      </div>
+      <button class="btn danger-outline" id="deleteEmailBtn" type="button" hidden>حذف السجل</button>
+    </form>
+  </dialog>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
